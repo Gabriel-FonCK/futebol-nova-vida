@@ -214,7 +214,9 @@ function stopPolling() {
 async function viewHome() {
   const d = S.dash || (await loadDash());
   const paint = (d) => {
-    const confirmed = d.players.filter((p) => p.confirmed);
+    const byTime = (a, b) => new Date(a.confirmed_at) - new Date(b.confirmed_at);
+    const confirmed = d.players.filter((p) => p.confirmed && !p.waiting).sort(byTime);
+    const waiting = d.players.filter((p) => p.waiting).sort(byTime);
     const me = d.players.find((p) => p.id === S.me);
     render(
       shell(
@@ -243,6 +245,7 @@ async function viewHome() {
       <section class="card stack">
         <div class="row between"><h2>Lista de presença</h2><span class="muted small">${confirmed.length} confirmados</span></div>
         ${confirmed.length ? `<div class="present-names">${confirmed.map((p, i) => `<span>${i + 1}. ${esc(p.name)}</span>`).join('')}</div>` : `<div class="empty">Ninguém confirmou ainda.</div>`}
+        ${waiting.length ? `<h3>Lista de espera (${waiting.length})</h3><p class="muted small">Vagas de linha: ${d.max_field_players}. Prioridade: mensalista, convidado, diarista; depois ordem de confirmação. Goleiros têm vaga própria.</p><div class="present-names">${waiting.map((p, i) => `<span>${i + 1}. ${esc(p.name)}</span>`).join('')}</div>` : ''}
         <a class="btn block" href="#/presenca">Gerenciar presença</a>
       </section>`,
         '#/'
@@ -270,7 +273,7 @@ async function viewPresence() {
       .map(
         (p) => `<div class="item ${p.confirmed ? 'on' : ''}">
         <div class="avatar">${esc(initials(p.name))}</div>
-        <div class="grow"><div class="name">${esc(p.name)} ${p.is_goalkeeper ? '<span class="badge">Goleiro</span>' : ''} ${p.pending ? '<span class="badge warn">novo</span>' : ''}</div>
+        <div class="grow"><div class="name">${esc(p.name)} ${p.is_goalkeeper ? '<span class="badge">Goleiro</span>' : ''} ${p.pending ? '<span class="badge warn">novo</span>' : ''} ${p.waiting ? '<span class="badge warn">espera</span>' : ''}</div>
         ${p.nickname ? `<div class="muted small">${esc(p.full_name)}</div>` : ''}</div>
         <button class="toggle ${p.confirmed ? 'on' : ''}" data-pid="${p.id}" aria-pressed="${p.confirmed}">${p.confirmed ? 'Confirmado' : 'Confirmar'}</button>
       </div>`
@@ -1354,6 +1357,7 @@ async function viewSettings() {
           <label class="field"><span>Combinações por sorteio (máx. 5000)</span><input type="number" id="s-max" value="${esc(s.max_candidates)}" /></label>
           <label class="field"><span>Rodadas consideradas para diversificar</span><input type="number" id="s-rep" value="${esc(s.repetition_rounds)}" /></label>
           <label class="field"><span>Dia do futebol</span><select id="s-wd">${WEEKDAYS.map((w, i) => `<option value="${i}" ${s.game_weekday === i ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
+          <label class="field"><span>Vagas de linha (goleiros à parte; 0 = sem limite)</span><input type="number" min="0" id="s-maxf" value="${esc(s.max_field_players ?? 21)}" /></label>
           <label class="field"><span>Times por padrão</span><input type="number" min="2" max="6" id="s-tc" value="${esc(s.default_team_count)}" /></label>
           <label class="field"><span>Cores dos coletes (em ordem, separe por vírgula)</span><input type="text" id="s-colors" value="${esc(s.team_colors.join(', '))}" /></label>
         </div>
@@ -1427,6 +1431,7 @@ async function viewSettings() {
             repetition_rounds: $('#s-rep').value,
             game_weekday: $('#s-wd').value,
             default_team_count: $('#s-tc').value,
+            max_field_players: $('#s-maxf').value,
             team_colors: $('#s-colors').value.split(',').map((x) => x.trim()).filter(Boolean),
           },
         }),

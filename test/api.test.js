@@ -250,3 +250,21 @@ test('configurações: pesos e atributos editáveis e usados no sorteio', async 
   const part3 = await ok('dashboard', {}, part);
   assert.ok(!JSON.stringify(part3).includes('velocidade'));
 });
+
+test('vagas: 21 de linha, goleiros à parte, prioridade mensalista > convidado > diarista', async () => {
+  const a = await ok('adminData', {}, admin);
+  for (const p of a.players) await ok('setPresence', { player_id: p.id, confirmed: false }, admin);
+  const field = a.players.filter((p) => !p.is_goalkeeper && p.active && p.approval_status === 'aprovado').slice(0, 24);
+  const gks = a.players.filter((p) => p.is_goalkeeper);
+  // os 3 primeiros a confirmar são diaristas; o último é mensalista
+  for (const [i, p] of field.entries()) await ok('savePlayer', { id: p.id, category: i < 3 ? 'diarista' : i === 23 ? 'mensalista' : 'convidado' }, admin);
+  for (const p of [...field, ...gks]) await ok('setPresence', { player_id: p.id, confirmed: true }, admin);
+  const d = await ok('dashboard', {}, part);
+  assert.equal(d.waiting_count, 3);
+  const waiting = d.players.filter((p) => p.waiting).map((p) => p.id).sort();
+  assert.deepEqual(waiting, field.slice(0, 3).map((p) => p.id).sort(), 'diaristas vão para a espera');
+  assert.ok(!d.players.find((p) => p.id === field[23].id).waiting, 'mensalista entra mesmo confirmando por último');
+  const r = await ok('draw', { round_id: d.round.id }, admin);
+  assert.equal(r.result.teams.flat().length, 23);
+  for (const id of waiting) assert.ok(!r.result.teams.flat().includes(id));
+});
