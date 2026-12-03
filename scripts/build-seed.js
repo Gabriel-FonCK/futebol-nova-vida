@@ -1,7 +1,8 @@
 // Gera supabase/seed.sql a partir de lib/seed-data.js (ids determinísticos, idempotente).
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
-import { SHELVES, GOALKEEPERS, GROUP_RULES, REFERENCE_DATE, REFERENCE_LINEUP } from '../lib/seed-data.js';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { normalizeName } from '../lib/names.js';
 import { DEFAULT_SETTINGS } from '../lib/draw.js';
 
@@ -12,7 +13,7 @@ export function uid(s) {
 const q = (v) => (v == null ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
 const j = (v) => `${q(JSON.stringify(v))}::jsonb`;
 
-export function buildSeedSql() {
+export function buildSeedSql({ SHELVES, GOALKEEPERS, GROUP_RULES, REFERENCE_DATE, REFERENCE_LINEUP }) {
   const out = ['-- Gerado por scripts/build-seed.js. Pode ser executado mais de uma vez.', 'begin;'];
   const ids = new Map();
   const seen = new Set();
@@ -58,7 +59,12 @@ export function buildSeedSql() {
   return out.join('\n') + '\n';
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  writeFileSync(new URL('../supabase/seed.sql', import.meta.url), buildSeedSql());
-  console.log('supabase/seed.sql gerado');
+// Uso: node scripts/build-seed.js [arquivo-de-dados.js] [saida.sql]
+// Padrão: dados de exemplo (nomes fictícios) -> supabase/seed.sql
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const dataFile = resolve(process.argv[2] || new URL('../lib/seed-data.example.js', import.meta.url).pathname);
+  const out = resolve(process.argv[3] || new URL('../supabase/seed.sql', import.meta.url).pathname);
+  const data = await import(pathToFileURL(dataFile).href);
+  writeFileSync(out, buildSeedSql(data));
+  console.log(`${out} gerado a partir de ${dataFile}`);
 }

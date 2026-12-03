@@ -171,7 +171,13 @@ function viewLogin() {
     <label class="field"><span>Chave de acesso</span><input type="password" name="key" autocomplete="current-password" required autofocus placeholder="Digite a chave do futebol" /></label>
     <button class="btn primary block xl" type="submit">Entrar</button>
     <p class="muted small" style="text-align:center">Peça a chave para a organização do futebol.</p>
+    <div id="demo-hint"></div>
   </form></div>`);
+  api('info')
+    .then((r) => {
+      if (r.demo) $('#demo-hint').innerHTML = '<div class="alert small"><b>Modo demonstração</b>: nomes fictícios, dados temporários. Chaves: <code>novavida-demo</code> (participante) e <code>admin-demo</code> (admin).</div>';
+    })
+    .catch(() => {});
   $('#login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const key = e.target.key.value;
@@ -213,6 +219,7 @@ async function viewHome() {
     render(
       shell(
         `
+      ${d.demo ? '<div class="alert small"><b>Modo demonstração.</b> Nomes fictícios e dados temporários: podem sumir a qualquer momento. Configure o Supabase para usar de verdade.</div>' : ''}
       <section class="card hero">
         <div class="row between"><div><div class="muted small">Próximo futebol</div><div class="date">${esc(fmtDate(d.round.game_date, true))}</div></div>
         ${d.publication ? '<span class="badge ok">Escalação publicada</span>' : ''}</div>

@@ -9,10 +9,8 @@
     "seed": "node scripts/build-seed.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
     "postgres": "^3.4.5"
-  },
-  "devDependencies": {
-    "@electric-sql/pglite": "^0.2.17"
   },
   "type": "module",
   "engines": {

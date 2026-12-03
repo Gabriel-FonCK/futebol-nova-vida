@@ -39,8 +39,8 @@ test('base inicial importada sem duplicações', async () => {
   assert.equal(new Set(d.players.map((p) => p.name_key)).size, 34);
   assert.equal(d.shelves.length, 7);
   assert.equal(d.players.filter((p) => p.is_goalkeeper).length, 2);
-  const bena = d.players.find((p) => p.full_name === 'Gabriel Bena');
-  assert.deepEqual(bena.aliases, ['Gabriel Benarroz']);
+  const bena = d.players.find((p) => p.full_name === 'Renato Gomes');
+  assert.deepEqual(bena.aliases, ['Renato Gomide']);
   assert.equal(d.groups.length, 1);
   assert.equal(d.groups[0].player_ids.length, 4);
 });
@@ -64,7 +64,7 @@ test('rodada atual é criada automaticamente na próxima quarta', async () => {
 test('presença sincroniza entre sessões (dispositivos)', async () => {
   const part2 = (await ok('login', { key: 'chave-participante' })).token;
   const d = await ok('dashboard', {}, part);
-  const p = d.players.find((x) => x.full_name === 'Yuri');
+  const p = d.players.find((x) => x.full_name === 'Mauro');
   await ok('setPresence', { player_id: p.id, confirmed: true }, part);
   let d2 = await ok('dashboard', {}, part2);
   assert.equal(d2.players.find((x) => x.id === p.id).confirmed, true);
@@ -75,32 +75,32 @@ test('presença sincroniza entre sessões (dispositivos)', async () => {
 });
 
 test('cadastro com bloqueio de duplicado e aviso de nome parecido', async () => {
-  let r = await call('registerPlayer', { full_name: 'gabriel  fonséca' }, part);
+  let r = await call('registerPlayer', { full_name: 'bruno  almêida' }, part);
   assert.equal(r.status, 409);
   assert.ok(r.body.duplicate.exact);
-  r = await call('registerPlayer', { full_name: 'Gabriel Benaroz' }, part);
+  r = await call('registerPlayer', { full_name: 'Renato Gomesroz' }, part);
   assert.equal(r.status, 409);
   assert.ok(r.body.duplicate.similar.length >= 1);
-  r = await call('registerPlayer', { full_name: 'Gabriel Benarroz' }, part);
+  r = await call('registerPlayer', { full_name: 'Renato Gomide' }, part);
   assert.equal(r.status, 409, 'apelido/alias conta como duplicado');
 });
 
 test('cadastro por comparação gera sugestão provisória, oculta ao participante', async () => {
   const a = await ok('adminData', {}, admin);
-  const deivid = a.players.find((p) => p.full_name === 'Deivid Araújo'); // P3 superior
-  const alex = a.players.find((p) => p.full_name === 'Alex Marques'); // P3 intermediário
-  const r = await ok('registerPlayer', { full_name: 'Pedro Novato', comparisons: [{ player_id: deivid.id, relation: 'abaixo' }, { player_id: alex.id, relation: 'igual' }] }, part);
+  const refSup = a.players.find((p) => p.full_name === 'Jonas Freitas'); // P3 superior
+  const refMid = a.players.find((p) => p.full_name === 'Lucas Moreira'); // P3 intermediário
+  const r = await ok('registerPlayer', { full_name: 'Pedro Novato', comparisons: [{ player_id: refSup.id, relation: 'abaixo' }, { player_id: refMid.id, relation: 'igual' }] }, part);
   assert.ok(!('suggestion' in r));
   const a2 = await ok('adminData', {}, admin);
   const pedro = a2.players.find((p) => p.full_name === 'Pedro Novato');
   assert.equal(pedro.approval_status, 'pendente');
   assert.equal(pedro.classification_status, 'provisoria');
-  assert.equal(pedro.shelf_id, deivid.shelf_id);
+  assert.equal(pedro.shelf_id, refSup.shelf_id);
   assert.equal(pedro.tier, 'intermediario');
   const s = a2.suggestions.find((x) => x.player_id === pedro.id);
   assert.equal(s.confidence, 'alta');
   // sem informação -> não classificado
-  await ok('registerPlayer', { full_name: 'Zé Desconhecido', comparisons: [{ player_id: alex.id, relation: 'desconhecido' }] }, part);
+  await ok('registerPlayer', { full_name: 'Zé Desconhecido', comparisons: [{ player_id: refMid.id, relation: 'desconhecido' }] }, part);
   const a3 = await ok('adminData', {}, admin);
   const ze = a3.players.find((p) => p.full_name === 'Zé Desconhecido');
   assert.equal(ze.classification_status, 'nao_classificado');
@@ -212,8 +212,8 @@ test('histórico e frequência de duplas', async () => {
   const h = await ok('history', {}, admin);
   assert.ok(h.rounds.some((r) => r.game_date === '2026-12-02'));
   const a = await ok('adminData', {}, admin);
-  const gf = a.players.find((p) => p.full_name === 'Gabriel Fonseca').id;
-  const levi = a.players.find((p) => p.full_name === 'Levi Ferreira').id;
+  const gf = a.players.find((p) => p.full_name === 'Bruno Almeida').id;
+  const levi = a.players.find((p) => p.full_name === 'Igor Martins').id;
   const ps = await ok('pairStats', { a: gf, b: levi }, admin);
   assert.ok(ps.pair.together >= 1);
   const det = await ok('roundDetail', { round_id: h.rounds.find((r) => r.game_date === '2026-12-02').id }, admin);

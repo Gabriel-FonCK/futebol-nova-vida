@@ -41,10 +41,10 @@ await a.waitForSelector('.hero');
 // presença
 await a.goto(BASE + '/#/presenca');
 await a.waitForSelector('#me-select');
-await a.selectOption('#me-select', { label: 'Gabriel Fonseca' });
+await a.selectOption('#me-select', { label: 'Bruno Almeida' });
 await a.click('text=Confirmar minha presença');
 await a.waitForSelector('text=Retirar minha presença');
-for (const n of ['Renan Custódio', 'Matheus Soares', 'João Diniz', 'Arthur Dibo', 'Levi Ferreira']) {
+for (const n of ['Caio Ribeiro', 'Diego Santos', 'Gustavo Pires', 'Henrique Costa', 'Igor Martins']) {
   await a.locator('.item', { hasText: n }).locator('button.toggle').click();
   await a.locator('.item', { hasText: n }).locator('button.toggle.on').waitFor();
 }
@@ -61,11 +61,11 @@ assert.match(await b.locator('.stat').first().innerText(), /^6/);
 
 // cadastro por comparação
 await a.goto(BASE + '/#/cadastro');
-await a.fill('input[name=full_name]', 'Matheus Soarez');
+await a.fill('input[name=full_name]', 'Diego Santoz');
 await a.click('#save');
 await a.waitForSelector('text=É outra pessoa');
 await a.fill('input[name=full_name]', 'Paulo Teste');
-await a.fill('#refq', 'Alex Mar');
+await a.fill('#refq', 'Lucas Mor');
 await a.click('[data-add]');
 await a.click('text=Joga um pouco melhor');
 await shot(a, '03-cadastro-comparacao');
@@ -145,7 +145,7 @@ await ad.locator('[data-acc$="|1"]').first().click();
 await ad.waitForSelector('text=Classificação aplicada');
 await ad.goto(BASE + '/#/admin/jogadores');
 await ad.waitForSelector('[data-edit]');
-await ad.locator('[data-edit]', { hasText: 'Yuri' }).click();
+await ad.locator('[data-edit]', { hasText: 'Mauro' }).click();
 await ad.fill('[data-attr=velocidade]', '4');
 await ad.click('#e-save');
 await ad.waitForSelector('text=Jogador salvo');

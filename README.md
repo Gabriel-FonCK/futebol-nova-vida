@@ -28,7 +28,9 @@ As chaves ficam no banco com hash (scrypt). O login cria uma sessão (token alea
 
 1. Crie um projeto gratuito em [supabase.com](https://supabase.com).
 2. Abra **SQL Editor**, cole o conteúdo de `supabase/schema.sql` e execute.
-3. Em seguida cole `supabase/seed.sql` e execute. Ele importa as 7 prateleiras, os 34 jogadores (incluindo os 2 goleiros), a regra inicial de não concentração e a escalação de referência de 02/12/2026. Pode rodar de novo sem duplicar nada.
+3. Em seguida cole o **`seed-real.sql`** (entregue fora do repositório, com os nomes reais) e execute. Ele importa as 7 prateleiras, os 34 jogadores (incluindo os 2 goleiros), a regra inicial de não concentração e a escalação de referência de 02/12/2026. Pode rodar de novo sem duplicar nada.
+   - O `supabase/seed.sql` do repositório tem a mesma estrutura com **nomes fictícios**, para testes e desenvolvimento. Não rode os dois no mesmo banco.
+   - Os nomes reais ficam fora do git de propósito (dados pessoais). Para regenerar o SQL real: `node scripts/build-seed.js private/seed-data.real.js supabase/seed-real.sql` (a pasta `private/` e o arquivo gerado são ignorados pelo git).
 4. Pegue a string de conexão: botão **Connect** no topo do projeto → **Transaction pooler** (porta 6543). Troque `[YOUR-PASSWORD]` pela senha do banco.
 
 ### 2. Vercel (hospedagem)
@@ -55,7 +57,7 @@ Admin → Ajustes → Chaves de acesso: crie a chave nova e depois revogue a ant
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000 com banco em memória (PGlite) já com o seed
+npm run dev          # http://localhost:3000 com banco em memória (PGlite) e a base fictícia
                      # chaves locais: admin "admin-local", participante "novavida"
 npm test             # 17 testes de backend (permissões, privacidade, sorteio, publicação, chaves…)
 PORT=3100 npm run dev & npm run e2e   # teste de ponta a ponta no navegador, viewport de celular
@@ -72,7 +74,7 @@ Com `DATABASE_URL` definida, `npm run dev` usa o banco real.
    - referências superiores e inferiores espalhadas;
    - força estimada equilibrada, com compensação para o time com um a menos;
    - goleiros espalhados (critério próprio, não entram nas prateleiras);
-   - regras de grupo (ex.: no máximo 2 de Davi Fonseca, Isaac Oliveira, Júlio Monte Santo e Alex Marques por time);
+   - regras de grupo (ex.: no máximo 2 de um grupo de 4 jogadores por time);
    - repetição de duplas das últimas rodadas (com decaimento);
    - semelhança com formações já avaliadas como desequilibradas;
    - posições preferenciais;
@@ -101,7 +103,7 @@ lib/draw.js             motor de sorteio (puro, testável)
 lib/classify.js         sugestão de prateleira por comparação
 lib/names.js            normalização e detecção de duplicados
 lib/db.js               conexão Postgres / PGlite
-lib/seed-data.js        base inicial (fonte do seed.sql)
+lib/seed-data.example.js base fictícia (fonte do seed.sql)
 supabase/schema.sql     tabelas + RLS
 supabase/seed.sql       dados iniciais (gerado por `npm run seed`)
 public/                 interface
