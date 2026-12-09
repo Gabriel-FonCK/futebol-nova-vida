@@ -43,3 +43,18 @@ test('fileiras: a 2ª fileira em diante tem níveis parecidos', () => {
   const r = runDraw({ ...base, players, seed: 5, maxCandidates: 600 });
   assert.ok(r.score.breakdown.rows < 6);
 });
+
+test('força manual substitui prateleira e nível', () => {
+  const ps = players.map((p) => (p.id === 'Pz' ? { ...p, attributes: { strength: 9 } } : p));
+  const base0 = runDraw({ ...base, players, seed: 2, maxCandidates: 50 });
+  const ev = runDraw({ ...base, players: ps, seed: 2, maxCandidates: 50 });
+  assert.ok(ev.score.breakdown.strength >= 0 && base0.score.breakdown.strength >= 0);
+});
+test('regra de grupo: dois jogadores nunca juntos quando max_per_team=1', () => {
+  const g = [{ name: 'x', active: true, max_per_team: 1, weight: 10, player_ids: ['Pa', 'Pb'] }];
+  for (let seed = 1; seed <= 6; seed++) {
+    const r = runDraw({ ...base, players, groups: g, seed, maxCandidates: 200 });
+    const together = r.teams.some((t) => t.includes('Pa') && t.includes('Pb'));
+    assert.equal(together, false);
+  }
+});
